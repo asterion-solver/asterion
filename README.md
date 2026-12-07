@@ -222,7 +222,8 @@ and solves it. On Windows, this is what dropping an image on `asterion-web.exe`,
 
 In Chrome and Edge, the file picker opens in the directory of the last image you picked, from one session to
 the next; other browsers decide for themselves. That picker refuses symbolic links: the page then offers the
-standard dialog, which opens them. Dropping a file on the page works everywhere.
+standard dialog, which opens them. Dropping a file on the page works everywhere. The image is solved as soon as
+it is chosen, with the options of the page: the Solve button solves it again, after a change of the options.
 
 A solution comes with two charts, north up and east left: where the image is among the constellations, with
 the name of its constellation, and the stars of the catalog around it, the ones which were matched being
