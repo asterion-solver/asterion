@@ -310,8 +310,8 @@ $('solve-form').addEventListener('submit', async event => {
 function showSolving(solving) {
     const button = $('solve-button');
     button.disabled = solving;
+    button.textContent = t(solving ? 'button.solving' : 'button.solve');
     button.dataset.i18n = solving ? 'button.solving' : 'button.solve';
-    button.textContent = t(button.dataset.i18n);
 }
 
 /** The port the web interface listens on when it starts, as the page last knew it. */
