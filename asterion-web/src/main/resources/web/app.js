@@ -153,9 +153,9 @@ const drop = $('drop');
 drop.addEventListener('drop', event => {
     event.preventDefault();
     $('file').files = event.dataTransfer.files;
-    showFile();
+    solveFile();
 });
-$('file').addEventListener('change', showFile);
+$('file').addEventListener('change', solveFile);
 
 // Browsers which have the File System Access API (Chrome, Edge) remember the directory of the
 // last image picked with this identifier, from one session to the next: the picker opens there.
@@ -190,7 +190,7 @@ async function pickImage() {
         const transfer = new DataTransfer();
         transfer.items.add(await handle.getFile());
         $('file').files = transfer.files;
-        showFile();
+        solveFile();
     } catch (e) {
         if (e.name === 'AbortError') {
             // the picker was closed without choosing a file
@@ -224,14 +224,23 @@ async function solveOpened() {
         $('drop-text').textContent = t('opened.failed', {error: e.message});
         return;
     }
+    solveFile();
+}
+
+/**
+ * Solves the image which was just chosen, with the options of the form. The button solves it again, after a
+ * change of the options, or when an option isn't valid: the browser then points to it, instead of solving.
+ */
+function solveFile() {
     showFile();
-    $('solve-form').requestSubmit();
+    if ($('file').files[0]) $('solve-form').requestSubmit();
 }
 
 function showFile() {
     showFileName();
     // the result on display is the one of the previous image, which would be taken for the one of this image
     selection++;
+    showSolving(false);
     shown = null;
     const result = $('result');
     result.hidden = true;
@@ -277,12 +286,9 @@ $('solve-form').addEventListener('submit', async event => {
     }
     query.set('hints', event.target.hints.checked);
     query.set('blind', event.target.blind.checked);
-    const button = $('solve-button');
     const result = $('result');
     const solved = selection;
-    button.disabled = true;
-    button.dataset.i18n = 'button.solving';
-    button.textContent = t('button.solving');
+    showSolving(true);
     shown = null;
     result.hidden = false;
     result.replaceChildren(element('div', t('solve.uploading', {name: file.name}), 'muted'));
@@ -295,11 +301,18 @@ $('solve-form').addEventListener('submit', async event => {
         if (solved !== selection) return;
         result.replaceChildren(e instanceof TypeError ? unreachableView() : element('div', String(e), 'status error'));
     } finally {
-        button.disabled = false;
-        button.dataset.i18n = 'button.solve';
-        button.textContent = t('button.solve');
+        // unless another image was chosen meanwhile: the button is for that image
+        if (solved === selection) showSolving(false);
     }
 });
+
+/** Disables the button while the image is solved. */
+function showSolving(solving) {
+    const button = $('solve-button');
+    button.disabled = solving;
+    button.textContent = t(solving ? 'button.solving' : 'button.solve');
+    button.dataset.i18n = solving ? 'button.solving' : 'button.solve';
+}
 
 /** The port the web interface listens on when it starts, as the page last knew it. */
 let savedPort = null;
