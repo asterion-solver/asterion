@@ -32,6 +32,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.TimeUnit;
@@ -131,6 +132,36 @@ class PlateSolverTest {
             var error = SyntheticSky.separation(truth, solution.wcs(), p[0], p[1]);
             assertTrue(error < 0.2 * scale, "error of " + error + "\" at " + p[0] + ", " + p[1]);
         }
+    }
+
+    @Test
+    void measuresTheLightOfTheStarsWhichWereMatched() {
+        var truth = SyntheticSky.wcs(WIDTH, HEIGHT, 83.8, -5.4, 20, 30, false);
+        var result = solver.solve(sky.render(truth, WIDTH, HEIGHT, 19), ImageHints.none(), SolverOptions.defaults());
+        var matches = result.solution().orElseThrow().matches();
+        // the synthetic stars are gaussians of sigma 1.4 pixels, whose peak is 300 at magnitude 11: their flux is
+        // 2 pi 1.4^2 300 at magnitude 11, which makes the zero point 11 + 2.5 log10(2 pi 1.4^2 300)
+        var zeroPoint = 11 + 2.5 * Math.log10(2 * Math.PI * 1.4 * 1.4 * 300);
+        var differences = matches.stream()
+                .filter(m -> !m.saturated() && m.snr() > 20)
+                .mapToDouble(m -> m.catalogMagnitude() - m.instrumentalMagnitude())
+                .sorted()
+                .toArray();
+        assertTrue(differences.length >= 10, differences.length + " stars");
+        var median = differences[differences.length / 2];
+        assertEquals(zeroPoint, median, 0.02);
+        // most stars agree, apart from the ones close to another star
+        var close = Arrays.stream(differences).filter(d -> Math.abs(d - median) < 0.05).count();
+        assertTrue(close >= 0.9 * differences.length, close + " of " + differences.length + " stars agree");
+        for (var match : matches) {
+            assertEquals(-2.5 * Math.log10(match.flux()), match.instrumentalMagnitude(), 1e-9);
+        }
+        // the JSON of asterion --json=all has them, the one of asterion --json doesn't
+        var all = SolutionJson.of("image.fits", result, true);
+        assertEquals(matches.size(), all.split("\"catalogMag\":", -1).length - 1, all);
+        assertTrue(all.contains("\"matches\":[{\"x\":"), all);
+        assertEquals(SolutionJson.of("image.fits", result), SolutionJson.of("image.fits", result, false));
+        assertFalse(SolutionJson.of("image.fits", result).contains("\"matches\""));
     }
 
     @Test

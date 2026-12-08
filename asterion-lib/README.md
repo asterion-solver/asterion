@@ -158,10 +158,17 @@ its SIP polynomials included.
 A result, which the program asks for and frees with `asterion_result_free`, also gives:
 
 - the deep sky objects of the image, with their positions in it: `asterion_result_object_count`, `asterion_result_object`;
-- the stars which were matched with the catalog: `asterion_result_match_count`, `asterion_result_match`;
+- the stars which were matched with the catalog: `asterion_result_match_count`, `asterion_result_match`, and their
+  magnitude in the catalog and their light in the image with `asterion_result_match_photometry`, see below;
 - the conversions between pixels and sky coordinates, distortion included: `asterion_result_pixel_to_sky`,
   `asterion_result_sky_to_pixel`;
 - the JSON of `asterion --json`: `asterion_result_json`.
+
+The light of a matched star, in `asterion_photometry`, is its flux: the sum of its pixels, background subtracted, in
+the units of the samples which were given, whatever the binning. Its instrumental magnitude is `-2.5 log10(flux)`. For
+the stars which aren't saturated, `catalog_mag - instrumental_mag` is about the same for all, the zero point of the
+image, apart from the color of each star: with linear pixels, such as the ones of astronomy cameras, it gives the
+magnitude of the other stars of the image.
 
 Pixel positions are counted from 0, in the image which was given: the center of its first pixel is (0, 0),
 whatever the binning which Asterion applies to it. The WCS of `asterion_solution` follows the conventions of

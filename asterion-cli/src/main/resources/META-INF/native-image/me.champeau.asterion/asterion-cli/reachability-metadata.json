@@ -1,4 +1,15 @@
 {
+  "reflection": [
+    {
+      "type": "me.champeau.asterion.cli.Main$AttachedValue",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ],
   "resources": [
     {
       "glob": "dev/tamboui/tui/bindings/*.properties"

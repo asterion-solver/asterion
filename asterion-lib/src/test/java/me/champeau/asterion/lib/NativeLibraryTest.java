@@ -101,6 +101,12 @@ class NativeLibraryTest {
         assertEquals("M 42", details.get("object"), output);
         assertTrue(Integer.parseInt(details.get("matches")) >= 10, output);
         assertTrue(Double.parseDouble(details.get("match_residual")) < SCALE, output);
+        // its magnitude in the catalog and its light in the image
+        assertTrue(Double.isFinite(Double.parseDouble(details.get("match_catalog_mag"))), output);
+        var flux = Double.parseDouble(details.get("match_flux"));
+        assertTrue(flux > 0, output);
+        assertEquals(-2.5 * Math.log10(flux), Double.parseDouble(details.get("match_instrumental_mag")), 1e-4, output);
+        assertTrue(Double.parseDouble(details.get("match_snr")) > 0, output);
         assertEquals(RA, Double.parseDouble(details.get("center_ra")), 1 / 3600.0, output);
         assertEquals(DEC, Double.parseDouble(details.get("center_dec")), 1 / 3600.0, output);
         assertEquals((WIDTH - 1) / 2.0, Double.parseDouble(details.get("back_x")), 1e-3, output);

@@ -153,6 +153,20 @@ typedef struct {
     double residual;        /* the distance between the two according to the solution, in arcseconds */
 } asterion_match;
 
+/*
+ * The magnitude in the catalog of a star of the image which was matched with the catalog, and its light in the image.
+ * For the stars which aren't saturated, catalog_mag - instrumental_mag is about the same for all: the zero point of the
+ * image, apart from the color of each star. That only holds for linear pixels, such as the ones of astronomy cameras.
+ */
+typedef struct {
+    double catalog_mag;      /* Gaia G for the Gaia catalogs, V estimated from Tycho BT and VT for Tycho-2, or NAN */
+    double flux;             /* the sum of the pixels of the star, background subtracted, in ADU of the image, or NAN */
+    double instrumental_mag; /* -2.5 log10(flux), or NAN */
+    double snr;              /* the signal-to-noise ratio of the peak of the star, or NAN */
+    int32_t saturated;       /* 1 if its light is clipped, which makes its flux too low, 0 otherwise */
+    int32_t reserved;        /* 0 */
+} asterion_photometry;
+
 /* A catalog, which asterion_catalogs describes. */
 typedef struct {
     char name[64];          /* its name, such as "gaia-500", or the one of an index file: its file name without .astx */
@@ -209,6 +223,7 @@ typedef const volatile int32_t *asterion_cancel_flag;
      && asterion_sizeof(thread, "asterion_solution") == (int) sizeof(asterion_solution) \
      && asterion_sizeof(thread, "asterion_object") == (int) sizeof(asterion_object) \
      && asterion_sizeof(thread, "asterion_match") == (int) sizeof(asterion_match) \
+     && asterion_sizeof(thread, "asterion_photometry") == (int) sizeof(asterion_photometry) \
      && asterion_sizeof(thread, "asterion_catalog") == (int) sizeof(asterion_catalog) \
      && asterion_sizeof(thread, "asterion_progress") == (int) sizeof(asterion_progress))
 
@@ -324,6 +339,12 @@ int asterion_result_match_count(graal_isolatethread_t *thread, void *result);
 
 /* Copies a star of the image which was matched with the catalog into an asterion_match: 0, or ASTERION_ERROR. */
 int asterion_result_match(graal_isolatethread_t *thread, void *result, int index, void *match);
+
+/*
+ * Copies the magnitude and the light of a star of the image which was matched with the catalog into an
+ * asterion_photometry, the star of the same index as for asterion_result_match: 0, or ASTERION_ERROR.
+ */
+int asterion_result_match_photometry(graal_isolatethread_t *thread, void *result, int index, void *photometry);
 
 /* The position on the sky of a pixel, in degrees, distortion included: 0, or ASTERION_ERROR. */
 int asterion_result_pixel_to_sky(graal_isolatethread_t *thread, void *result, double x, double y, double *ra, double *dec);

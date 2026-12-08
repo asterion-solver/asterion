@@ -156,6 +156,10 @@ int main(int argc, char **argv) {
     if (matches > 0 && asterion_result_match(thread, result, 0, &match) != 0) {
         return fail(thread, "can't read a match");
     }
+    asterion_photometry photometry = {0};
+    if (matches > 0 && asterion_result_match_photometry(thread, result, 0, &photometry) != 0) {
+        return fail(thread, "can't read the photometry of a match");
+    }
     // the center of the image, there and back again
     double ra, dec, x, y;
     if (asterion_result_pixel_to_sky(thread, result, (width - 1) / 2.0, (height - 1) / 2.0, &ra, &dec) != 0
@@ -165,10 +169,12 @@ int main(int argc, char **argv) {
     int json_length = asterion_result_json(thread, result, NULL, 0);
     char *json = malloc(json_length + 1);
     asterion_result_json(thread, result, json, json_length + 1);
-    printf("details: objects=%d object=\"%s\" type=\"%s\" matches=%d match_residual=%.3f center_ra=%.6f center_dec=%.6f"
+    printf("details: objects=%d object=\"%s\" type=\"%s\" matches=%d match_residual=%.3f match_catalog_mag=%.3f"
+           " match_flux=%.3f match_instrumental_mag=%.6f match_snr=%.1f match_saturated=%d center_ra=%.6f center_dec=%.6f"
            " back_x=%.4f back_y=%.4f sip_order=%d crpix1=%.3f json_length=%d json_start=%.16s\n",
-           objects, object.name, object.type, matches, match.residual, ra, dec, x, y, solution.sip_order, solution.crpix[0],
-           json_length, json);
+           objects, object.name, object.type, matches, match.residual, photometry.catalog_mag, photometry.flux,
+           photometry.instrumental_mag, photometry.snr, photometry.saturated, ra, dec, x, y, solution.sip_order,
+           solution.crpix[0], json_length, json);
     free(json);
     asterion_result_free(thread, result);
 

@@ -32,6 +32,17 @@ public final class SolutionJson {
      * @param image the name of the image, or null when it isn't a file, such as pixels in memory
      */
     public static String of(String image, SolveResult result) {
+        return of(image, result, false);
+    }
+
+    /**
+     * The result of a solve, as JSON: what {@code asterion --json} prints for each image, and {@code asterion --json=all}
+     * with the stars which were matched with the catalog.
+     *
+     * @param image the name of the image, or null when it isn't a file, such as pixels in memory
+     * @param matches whether to add the stars which were matched with the catalog, see {@link Solution.Match}
+     */
+    public static String of(String image, SolveResult result, boolean matches) {
         var sb = new StringBuilder("{");
         var stats = result.stats();
         if (image != null) {
@@ -72,6 +83,16 @@ public final class SolutionJson {
             }
             sb.setLength(sb.length() - 1);
             sb.append("},");
+            if (matches) {
+                sb.append("\"matches\":[");
+                for (var match : s.matches()) {
+                    sb.append(match(match)).append(',');
+                }
+                if (!s.matches().isEmpty()) {
+                    sb.setLength(sb.length() - 1);
+                }
+                sb.append("],");
+            }
         });
         sb.append("\"timing\":{");
         field(sb, "readMillis", stats.loadMillis());
@@ -81,6 +102,23 @@ public final class SolutionJson {
         sb.setLength(sb.length() - 1);
         sb.append("}}");
         return sb.toString();
+    }
+
+    /** A star which was matched with the catalog: the values which aren't known are null. */
+    private static String match(Solution.Match m) {
+        var sb = new StringBuilder("{");
+        field(sb, "x", m.x());
+        field(sb, "y", m.y());
+        field(sb, "ra", m.raDeg());
+        field(sb, "dec", m.decDeg());
+        field(sb, "residualArcsec", m.residualArcsec());
+        field(sb, "catalogMag", m.catalogMagnitude());
+        field(sb, "fluxAdu", m.flux());
+        field(sb, "instrumentalMag", m.instrumentalMagnitude());
+        field(sb, "snr", m.snr());
+        field(sb, "saturated", m.saturated());
+        sb.setLength(sb.length() - 1);
+        return sb.append('}').toString();
     }
 
     /**

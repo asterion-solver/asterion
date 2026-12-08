@@ -22,9 +22,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.lang.foreign.Arena;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.SplittableRandom;
 import java.util.concurrent.CancellationException;
@@ -45,6 +47,28 @@ class IndexBuilderTest {
             stars.add(ra, dec, 0, 0, (float) (6 + 8 * random.nextDouble()));
         }
         return stars;
+    }
+
+    @Test
+    void keepsTheMagnitudesOfTheStars(@TempDir Path dir) throws Exception {
+        var stars = randomSky(5_000);
+        var file = dir.resolve("index.astx");
+        IndexBuilder.build(stars, "test", IndexOptions.defaults(), file, ProgressListener.none());
+        try (var arena = Arena.ofConfined()) {
+            var index = StarIndex.open(file, arena);
+            // the index orders the stars its own way: the same magnitudes, to the thousandth
+            var expected = new double[stars.size()];
+            for (var i = 0; i < expected.length; i++) {
+                expected[i] = stars.mag(i);
+            }
+            var stored = new double[index.starCount()];
+            for (var i = 0; i < stored.length; i++) {
+                stored[i] = index.starMagnitude(i);
+            }
+            Arrays.sort(expected);
+            Arrays.sort(stored);
+            assertArrayEquals(expected, stored, 0.0005);
+        }
     }
 
     @Test

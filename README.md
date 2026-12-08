@@ -60,8 +60,8 @@ Useful options (see `asterion --help` for all of them):
 | `-o`, `--output`                  | writes a copy of the image with the solution in its header; a directory when solving several images |
 | `-u`, `--update`                  | writes the solution in the header of the image itself (uncompressed FITS only) |
 | `--plain`                         | prints progress as plain lines instead of a live display (automatic when not in a terminal) |
-| `--json`                          | prints results as JSON, including the WCS keywords                          |
-| `--matches`                       | writes the matched stars (pixel and sky coordinates) as a CSV file           |
+| `--json`                          | prints results as JSON, including the WCS keywords; `--json=all` adds the matched stars, as in the CSV file of `--matches` |
+| `--matches`                       | writes the matched stars (pixel and sky coordinates, magnitudes) as a CSV file, see below |
 | `--ra`, `--dec`, `--radius`       | restricts the search to a region of the sky                                 |
 | `--scale-low`, `--scale-high`, `--fov` | restricts the scale of the image                                       |
 | `--no-hints`                      | ignores the position and scale found in the FITS header                     |
@@ -78,6 +78,24 @@ rather than hints: the region is searched from its center, and never beyond.
 In an interactive terminal, long operations (installing catalogs, solving several images) show their
 progress live: the steps which are running stay at the bottom of the terminal while results scroll above
 them. Ctrl+C cancels. The output is plain text when it isn't a terminal, with `--json`, or with `--plain`.
+
+The CSV file of `--matches` has a line per star of the image which was matched with the catalog, as has the `matches`
+array of `--json=all`, whose fields are the same in camel case (`residualArcsec`, `catalogMag`, `fluxAdu`...):
+
+| Column            | Content                                                                                        |
+|-------------------|------------------------------------------------------------------------------------------------|
+| `x`, `y`          | its position in the image, in pixels, the center of the first pixel being (0, 0)              |
+| `ra`, `dec`       | the position of the catalog star at the date of the image, in degrees                          |
+| `residual_arcsec` | the distance between the two according to the solution                                        |
+| `catalog_mag`     | the magnitude of the catalog star: Gaia G for the Gaia catalogs, V estimated from Tycho BT and VT for Tycho-2 |
+| `flux_adu`        | the sum of the pixels of the star in the image, background subtracted, in ADU, the color channels added |
+| `instrumental_mag`| `-2.5 log10(flux_adu)`                                                                         |
+| `snr`             | the signal-to-noise ratio of the peak of the star                                              |
+| `saturated`       | 1 if its light is clipped, which makes its flux too low                                        |
+
+For the stars which aren't saturated, `catalog_mag - instrumental_mag` is about the same for all: the zero point of
+the image, apart from the color of each star. That only holds for linear images, such as the FITS files of astronomy
+cameras: JPEG images aren't linear, nor camera raw files, of which Asterion reads the embedded JPEG image.
 
 The exit code is 0 when all images are solved, 1 when some can't be solved, 2 for invalid options or
 errors (no catalog installed, for example), and 130 when cancelled.
