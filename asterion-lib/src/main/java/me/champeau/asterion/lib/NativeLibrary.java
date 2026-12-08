@@ -70,6 +70,7 @@ import java.util.function.BooleanSupplier;
 
 import static me.champeau.asterion.lib.CStructs.CATALOG;
 import static me.champeau.asterion.lib.CStructs.MATCH;
+import static me.champeau.asterion.lib.CStructs.PHOTOMETRY;
 import static me.champeau.asterion.lib.CStructs.OBJECT;
 import static me.champeau.asterion.lib.CStructs.OPTIONS;
 import static me.champeau.asterion.lib.CStructs.PROGRESS;
@@ -568,6 +569,24 @@ final class NativeLibrary {
             setDouble(MATCH, out, "ra", match.raDeg());
             setDouble(MATCH, out, "dec", match.decDeg());
             setDouble(MATCH, out, "residual", match.residualArcsec());
+            return 0;
+        } catch (Throwable e) {
+            return failure(e);
+        }
+    }
+
+    /** Copies the magnitude and the light of a star of the image which was matched with the catalog: 0, or ASTERION_ERROR. */
+    @CEntryPoint(name = "asterion_result_match_photometry")
+    static int matchPhotometry(IsolateThread thread, ObjectHandle result, int index, VoidPointer pointer) {
+        try {
+            var match = result(result).solution().matches().get(index);
+            var out = memory(pointer, PHOTOMETRY);
+            setDouble(PHOTOMETRY, out, "catalog_mag", match.catalogMagnitude());
+            setDouble(PHOTOMETRY, out, "flux", match.flux());
+            setDouble(PHOTOMETRY, out, "instrumental_mag", match.instrumentalMagnitude());
+            setDouble(PHOTOMETRY, out, "snr", match.snr());
+            setInt(PHOTOMETRY, out, "saturated", match.saturated() ? 1 : 0);
+            setInt(PHOTOMETRY, out, "reserved", 0);
             return 0;
         } catch (Throwable e) {
             return failure(e);

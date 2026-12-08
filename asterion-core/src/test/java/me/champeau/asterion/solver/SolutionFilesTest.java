@@ -44,7 +44,9 @@ class SolutionFilesTest {
     private static Solution solution() {
         var wcs = SyntheticSky.wcs(60, 40, 83.8, -5.4, 2.5, 30, false);
         return new Solution(wcs, 83.8, -5.4, 2.5, 30, false, 60 * 2.5 / 3600, 40 * 2.5 / 3600, 2, 0.4, 50, "test",
-                List.of(new Solution.Match(10.5, 20.25, 83.81, -5.39, 0.3), new Solution.Match(30, 5, 83.79, -5.41, 0.5)));
+                List.of(new Solution.Match(10.5, 20.25, 83.81, -5.39, 0.3, 9.1234, 10000, 42.5, false),
+                        // a match whose magnitude and light aren't known
+                        new Solution.Match(30, 5, 83.79, -5.41, 0.5)));
     }
 
     private Path image(String name) throws Exception {
@@ -103,9 +105,9 @@ class SolutionFilesTest {
     @Test
     void writesMatches() {
         assertEquals("""
-                x,y,ra,dec,residual_arcsec
-                10.500,20.250,83.8100000,-5.3900000,0.300
-                30.000,5.000,83.7900000,-5.4100000,0.500
+                x,y,ra,dec,residual_arcsec,catalog_mag,flux_adu,instrumental_mag,snr,saturated
+                10.500,20.250,83.8100000,-5.3900000,0.300,9.123,10000.0,-10.000,42.5,0
+                30.000,5.000,83.7900000,-5.4100000,0.500,,,,,0
                 """, SolutionFiles.matchesCsv(solution()).replace("\r\n", "\n"));
     }
 

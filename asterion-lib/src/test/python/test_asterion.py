@@ -16,6 +16,7 @@ The tests of the Python package, which NativeLibraryTest runs against its wheel,
 their own, with a synthetic catalog and an image of it, given by environment variables.
 """
 import array
+import math
 import ctypes
 import os
 import random
@@ -255,6 +256,11 @@ class SolverTest(unittest.TestCase):
         result = self.solver.solve(PIXELS, WIDTH, HEIGHT, sample_type="uint16")
         self.assertEqual("M 42", result.objects[0].name)
         self.assertGreaterEqual(len(result.matches), 10)
+        # the magnitude of the matched stars in the catalog, and their light in the image
+        for match in result.matches:
+            self.assertIsNotNone(match.catalog_mag)
+            self.assertGreater(match.flux, 0)
+            self.assertAlmostEqual(-2.5 * math.log10(match.flux), match.instrumental_mag, delta=1e-9)
         ra, dec = result.pixel_to_sky((WIDTH - 1) / 2, (HEIGHT - 1) / 2)
         self.assertAlmostEqual(RA, ra, delta=ARCSEC)
         x, y = result.sky_to_pixel(ra, dec)

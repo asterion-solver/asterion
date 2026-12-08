@@ -175,7 +175,7 @@ public final class IndexBuilder {
                     w.putInt((int) Math.round(stars.dec(idx) / StarIndex.DEC_UNIT));
                     w.putShort(toShort(stars.pmRa(idx) / StarIndex.PM_UNIT_MAS));
                     w.putShort(toShort(stars.pmDec(idx) / StarIndex.PM_UNIT_MAS));
-                    w.putShort(toShort(stars.mag(idx) * 1000.0));
+                    w.putShort(toShort(stars.mag(idx) * StarIndex.MAG_SCALE));
                     w.putShort((short) 0);
                 }
                 for (var l = 0; l < levels; l++) {

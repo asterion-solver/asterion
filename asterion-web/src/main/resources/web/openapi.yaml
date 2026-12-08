@@ -198,7 +198,7 @@ paths:
             text/csv:
               schema:
                 type: string
-                description: The matched stars, with their pixel and sky positions and their residuals.
+                description: The matched stars, with their pixel and sky positions, their residuals, their magnitudes in the catalog, and their flux and instrumental magnitudes in the image.
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "404":

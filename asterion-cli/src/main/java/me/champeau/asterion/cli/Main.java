@@ -41,7 +41,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.Stack;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 import java.util.logging.Level;
@@ -176,8 +178,38 @@ public final class Main implements Callable<Integer> {
             + "Output is plain anyway when it isn't an interactive terminal.")
     private boolean plain;
 
-    @Option(names = "--json", description = "Prints results as JSON.")
     private boolean json;
+    /** Whether the JSON of the results has the stars which were matched with the catalog. */
+    private boolean jsonMatches;
+
+    /** What --json prints for each image. */
+    enum JsonContent {
+        SUMMARY,
+        ALL
+    }
+
+    @Option(names = "--json", arity = "0..1", paramLabel = "all", preprocessor = AttachedValue.class,
+            description = "Prints results as JSON. --json=all adds the stars which were matched with the catalog, with their "
+                    + "magnitudes.")
+    void json(JsonContent content) {
+        json = true;
+        jsonMatches = content == JsonContent.ALL;
+    }
+
+    /**
+     * Gives an option its value only when it is attached to it, as in --json=all: --json image.fits is the option alone,
+     * followed by an image, as it was before the option had a value.
+     */
+    static final class AttachedValue implements CommandLine.IParameterPreprocessor {
+        @Override
+        public boolean preprocess(Stack<String> args, CommandLine.Model.CommandSpec commandSpec, CommandLine.Model.ArgSpec argSpec,
+                                  Map<String, Object> info) {
+            if (" ".equals(info.get("separator"))) {
+                args.push(JsonContent.SUMMARY.name());
+            }
+            return false;
+        }
+    }
 
     @Option(names = {"-v", "--verbose"}, description = "Prints more details.")
     private boolean verbose;
@@ -319,7 +351,7 @@ public final class Main implements Callable<Integer> {
             return false;
         }
         if (json) {
-            records.add(SolutionJson.of(image.toString(), result));
+            records.add(SolutionJson.of(image.toString(), result, jsonMatches));
         } else {
             Report.print(console::println, image, result, verbose);
         }

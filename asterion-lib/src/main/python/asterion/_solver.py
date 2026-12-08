@@ -78,7 +78,10 @@ class DeepSkyObject:
 @dataclass(frozen=True)
 class Match:
     """
-    A star of an image which was matched with the catalog.
+    A star of an image which was matched with the catalog, with its magnitude in the catalog and its light in the image.
+    For the stars which aren't saturated, catalog_mag - instrumental_mag is about the same for all: the zero point of
+    the image, apart from the color of each star. That only holds for linear pixels, such as the ones of astronomy
+    cameras.
 
     Attributes:
         x: its position in the image, in pixels
@@ -86,6 +89,12 @@ class Match:
         ra: the right ascension of the catalog star at the date of the image, in degrees
         dec: the declination of the catalog star at the date of the image, in degrees
         residual: the distance between the two according to the solution, in arcseconds
+        catalog_mag: the magnitude of the catalog star: Gaia G for the Gaia catalogs, V estimated from Tycho BT and VT
+            for Tycho-2, or None if unknown
+        flux: the sum of the pixels of the star, background subtracted, in ADU of the image, or None if unknown
+        instrumental_mag: -2.5 log10(flux), or None if unknown
+        snr: the signal-to-noise ratio of the peak of the star, or None if unknown
+        saturated: whether its light is clipped, which makes its flux too low
     """
 
     x: float
@@ -93,6 +102,11 @@ class Match:
     ra: float
     dec: float
     residual: float
+    catalog_mag: Optional[float] = None
+    flux: Optional[float] = None
+    instrumental_mag: Optional[float] = None
+    snr: Optional[float] = None
+    saturated: bool = False
 
 
 class Result:
@@ -208,10 +222,15 @@ class Result:
     def matches(self) -> list[Match]:
         """The stars of the image which were matched with the catalog."""
         found = _native.Match()
+        photometry = _native.Photometry()
         matches = []
         for i in range(self._count("asterion_result_match_count")):
             _native.check(_native.call("asterion_result_match", self._handle, i, c.byref(found)))
-            matches.append(Match(found.x, found.y, found.ra, found.dec, found.residual))
+            _native.check(_native.call("asterion_result_match_photometry", self._handle, i, c.byref(photometry)))
+            matches.append(Match(found.x, found.y, found.ra, found.dec, found.residual,
+                                 _native.optional(photometry.catalog_mag), _native.optional(photometry.flux),
+                                 _native.optional(photometry.instrumental_mag), _native.optional(photometry.snr),
+                                 bool(photometry.saturated)))
         return matches
 
     def pixel_to_sky(self, x: float, y: float) -> tuple[float, float]:

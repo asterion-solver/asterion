@@ -123,6 +123,14 @@ final class CStructs {
             JAVA_DOUBLE.withName("dec"),
             JAVA_DOUBLE.withName("residual"));
 
+    static final StructLayout PHOTOMETRY = MemoryLayout.structLayout(
+            JAVA_DOUBLE.withName("catalog_mag"),
+            JAVA_DOUBLE.withName("flux"),
+            JAVA_DOUBLE.withName("instrumental_mag"),
+            JAVA_DOUBLE.withName("snr"),
+            JAVA_INT.withName("saturated"),
+            JAVA_INT.withName("reserved"));
+
     static final StructLayout CATALOG = MemoryLayout.structLayout(
             MemoryLayout.sequenceLayout(64, JAVA_BYTE).withName("name"),
             MemoryLayout.sequenceLayout(256, JAVA_BYTE).withName("description"),
@@ -153,6 +161,7 @@ final class CStructs {
             "asterion_solution", SOLUTION,
             "asterion_object", OBJECT,
             "asterion_match", MATCH,
+            "asterion_photometry", PHOTOMETRY,
             "asterion_catalog", CATALOG,
             "asterion_progress", PROGRESS);
 

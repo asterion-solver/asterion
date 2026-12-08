@@ -55,6 +55,8 @@ public final class StarIndex {
     static final double DEC_UNIT = Sphere.HALF_PI / 2147483647.0;
     /** Proper motions are stored in units of 0.25 mas/year. */
     static final double PM_UNIT_MAS = 0.25;
+    /** Magnitudes are stored in thousandths: divided by this, they are the decimal numbers of the catalog. */
+    static final double MAG_SCALE = 1000;
     private static final double PM_UNIT = PM_UNIT_MAS * Sphere.ARCSEC / 1000;
 
     private static final ValueLayout.OfInt INT = ValueLayout.JAVA_INT_UNALIGNED.withOrder(ByteOrder.LITTLE_ENDIAN);
@@ -299,6 +301,11 @@ public final class StarIndex {
         out[0] = cd * Math.cos(ra);
         out[1] = cd * Math.sin(ra);
         out[2] = Math.sin(dec);
+    }
+
+    /** The magnitude of a star: Gaia G for the Gaia catalogs, V estimated from Tycho BT and VT for Tycho-2. */
+    public double starMagnitude(int star) {
+        return getShort(starsOffset + (long) star * STAR_SIZE + 12) / MAG_SCALE;
     }
 
     /** The index of the first quad of a cell of the code hash grid. */

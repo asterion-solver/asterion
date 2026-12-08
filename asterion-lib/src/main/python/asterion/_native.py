@@ -93,6 +93,11 @@ class Match(c.Structure):
     _fields_ = [(name, c.c_double) for name in ("x", "y", "ra", "dec", "residual")]
 
 
+class Photometry(c.Structure):
+    _fields_ = [(name, c.c_double) for name in ("catalog_mag", "flux", "instrumental_mag", "snr")] + \
+               [("saturated", c.c_int32), ("reserved", c.c_int32)]
+
+
 class Catalog(c.Structure):
     _fields_ = [("name", c.c_char * 64), ("description", c.c_char * 256), ("installed", c.c_int32), ("available", c.c_int32),
                 ("size", c.c_int64), ("stars", c.c_int64), ("quads", c.c_int64), ("magnitude_limit", c.c_double),
@@ -113,7 +118,8 @@ PARITIES = {"both": 0, "normal": 1, "flipped": 2}
 EVENTS = {1: "step", 2: "progress", 3: "detail", 4: "done", 5: "info"}
 
 _STRUCTURES = {"asterion_options": Options, "asterion_solution": Solution, "asterion_object": Object,
-               "asterion_match": Match, "asterion_catalog": Catalog, "asterion_progress": Progress}
+               "asterion_match": Match, "asterion_photometry": Photometry, "asterion_catalog": Catalog,
+               "asterion_progress": Progress}
 
 _p = c.c_void_p
 _SIGNATURES = {
@@ -138,6 +144,7 @@ _SIGNATURES = {
     "asterion_result_object": (c.c_int, [_p, _p, c.c_int, c.POINTER(Object)]),
     "asterion_result_match_count": (c.c_int, [_p, _p]),
     "asterion_result_match": (c.c_int, [_p, _p, c.c_int, c.POINTER(Match)]),
+    "asterion_result_match_photometry": (c.c_int, [_p, _p, c.c_int, c.POINTER(Photometry)]),
     "asterion_result_pixel_to_sky": (c.c_int, [_p, _p, c.c_double, c.c_double, c.POINTER(c.c_double), c.POINTER(c.c_double)]),
     "asterion_result_sky_to_pixel": (c.c_int, [_p, _p, c.c_double, c.c_double, c.POINTER(c.c_double), c.POINTER(c.c_double)]),
     "asterion_error": (c.c_int, [_p, c.c_char_p, c.c_size_t]),

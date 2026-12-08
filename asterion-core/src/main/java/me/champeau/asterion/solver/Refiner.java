@@ -34,6 +34,7 @@ final class Refiner {
     private static final int MAX_AUTOMATIC_SIP_ORDER = 5;
 
     private final StarIndex index;
+    private final StarList stars;
     private final double[] x;
     private final double[] y;
     private final int count;
@@ -45,10 +46,11 @@ final class Refiner {
     private final double centerY;
     private final double[] vec = new double[3];
     private final double[] pixel = new double[2];
-    /** Catalog stars: their position in the image according to the hypothesis, and their direction. */
+    /** Catalog stars: their position in the image according to the hypothesis, their direction, and their index in the catalog. */
     private double[] refX = new double[1024];
     private double[] refY = new double[1024];
     private double[] refVec = new double[3 * 1024];
+    private int[] refStar = new int[1024];
     private int refs;
     private PointGrid refGrid;
     private int[] bestStar;
@@ -58,6 +60,8 @@ final class Refiner {
     /** The index of the star of each pair, in the stars of the image. */
     private final int[] pairStar;
     private final double[] pairVec;
+    /** The index of the catalog star of each pair, in the catalog. */
+    private final int[] pairRef;
     private final double[] residuals;
     private int pairs;
     /** The stars which the solution matched with the catalog, once found. */
@@ -65,6 +69,7 @@ final class Refiner {
 
     Refiner(StarIndex index, StarList stars, int width, int height, SolverOptions options, double years) {
         this.index = index;
+        this.stars = stars;
         this.x = stars.x();
         this.y = stars.y();
         this.count = stars.size();
@@ -78,6 +83,7 @@ final class Refiner {
         this.pairY = new double[count];
         this.pairStar = new int[count];
         this.pairVec = new double[3 * count];
+        this.pairRef = new int[count];
         this.residuals = new double[count];
     }
 
@@ -160,9 +166,11 @@ final class Refiner {
             var dz = vec[2] - pairVec[3 * i + 2];
             var chord2 = dx * dx + dy * dy + dz * dz;
             sum += chord2;
+            var star = pairStar[i];
             matches.add(new Solution.Match(pairX[i], pairY[i],
                     Math.toDegrees(Sphere.ra(pairVec[3 * i], pairVec[3 * i + 1])), Math.toDegrees(Sphere.dec(pairVec[3 * i + 2])),
-                    Math.sqrt(chord2) / Sphere.ARCSEC));
+                    Math.sqrt(chord2) / Sphere.ARCSEC, index.starMagnitude(pairRef[i]), stars.flux(star), stars.snr()[star],
+                    stars.saturated()[star]));
         }
         var rmsArcsec = Math.sqrt(sum / pairs) / Sphere.ARCSEC;
         // the pairs which stars of the image scattered at random would make with the catalog stars
@@ -273,12 +281,14 @@ final class Refiner {
                         refX = Arrays.copyOf(refX, 2 * refs);
                         refY = Arrays.copyOf(refY, 2 * refs);
                         refVec = Arrays.copyOf(refVec, 6 * refs);
+                        refStar = Arrays.copyOf(refStar, 2 * refs);
                     }
                     refX[refs] = pixel[0];
                     refY[refs] = pixel[1];
                     refVec[3 * refs] = vec[0];
                     refVec[3 * refs + 1] = vec[1];
                     refVec[3 * refs + 2] = vec[2];
+                    refStar[refs] = s;
                     refs++;
                 }
             }
@@ -329,6 +339,7 @@ final class Refiner {
                 pairVec[3 * pairs] = refVec[3 * k];
                 pairVec[3 * pairs + 1] = refVec[3 * k + 1];
                 pairVec[3 * pairs + 2] = refVec[3 * k + 2];
+                pairRef[pairs] = refStar[k];
                 pairs++;
             }
         }
@@ -379,6 +390,7 @@ final class Refiner {
                 pairVec[3 * kept] = pairVec[3 * i];
                 pairVec[3 * kept + 1] = pairVec[3 * i + 1];
                 pairVec[3 * kept + 2] = pairVec[3 * i + 2];
+                pairRef[kept] = pairRef[i];
                 kept++;
             }
         }

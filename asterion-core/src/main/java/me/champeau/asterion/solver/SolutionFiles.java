@@ -41,14 +41,24 @@ public final class SolutionFiles {
     private SolutionFiles() {
     }
 
-    /** The stars which were matched with the catalog, as CSV: their position in the image and in the sky, and their residual. */
+    /**
+     * The stars which were matched with the catalog, as CSV: their position in the image and in the sky, their residual,
+     * their magnitude in the catalog, and their flux in ADU, instrumental magnitude, signal-to-noise ratio and saturation
+     * in the image, see {@link Solution.Match}. A value which isn't known is empty.
+     */
     public static String matchesCsv(Solution solution) {
-        var sb = new StringBuilder("x,y,ra,dec,residual_arcsec\n");
+        var sb = new StringBuilder("x,y,ra,dec,residual_arcsec,catalog_mag,flux_adu,instrumental_mag,snr,saturated\n");
         for (var match : solution.matches()) {
-            sb.append(String.format(Locale.ROOT, "%.3f,%.3f,%.7f,%.7f,%.3f%n", match.x(), match.y(), match.raDeg(), match.decDeg(),
-                    match.residualArcsec()));
+            sb.append(String.format(Locale.ROOT, "%.3f,%.3f,%.7f,%.7f,%.3f,%s,%s,%s,%s,%d%n", match.x(), match.y(), match.raDeg(),
+                    match.decDeg(), match.residualArcsec(), csvNumber("%.3f", match.catalogMagnitude()), csvNumber("%.1f", match.flux()),
+                    csvNumber("%.3f", match.instrumentalMagnitude()), csvNumber("%.1f", match.snr()), match.saturated() ? 1 : 0));
         }
         return sb.toString();
+    }
+
+    /** A number of a CSV file, empty when it isn't known. */
+    private static String csvNumber(String format, double value) {
+        return Double.isFinite(value) ? String.format(Locale.ROOT, format, value) : "";
     }
 
     /**

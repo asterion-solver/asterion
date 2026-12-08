@@ -71,19 +71,41 @@ public record Solution(
     }
 
     /**
-     * A star of the image which was identified in the catalog.
+     * A star of the image which was identified in the catalog, with its magnitude in the catalog and its light in the image.
+     * For the stars which aren't saturated, {@code catalogMagnitude - instrumentalMagnitude()} is about the same for all:
+     * the zero point of the image, apart from the color of each star. That only holds for linear images, such as FITS
+     * files: JPEG images, and camera raw files, of which the solver reads the embedded JPEG image, aren't linear.
      *
      * @param x the abscissa of the star in the image, in pixels
      * @param y the ordinate of the star in the image, in pixels
      * @param raDeg the right ascension of the catalog star at the date of the image, in degrees
      * @param decDeg the declination of the catalog star at the date of the image, in degrees
      * @param residualArcsec the distance between the catalog star and the position of the image star according to the solution
+     * @param catalogMagnitude the magnitude of the catalog star: Gaia G for the Gaia catalogs, V estimated from Tycho BT and VT
+     * for Tycho-2, or NaN if unknown
+     * @param flux the light of the star in the image: the sum of its pixels, background subtracted, in ADU of the image, the
+     * color channels added; for stars which weren't detected by the solver, the flux they were given. NaN if unknown
+     * @param snr the signal-to-noise ratio of the peak of the star in the image, or NaN if unknown
+     * @param saturated whether the light of the star is clipped in the image, which makes its flux too low
      */
     public record Match(
             double x,
             double y,
             double raDeg,
             double decDeg,
-            double residualArcsec) {
+            double residualArcsec,
+            double catalogMagnitude,
+            double flux,
+            double snr,
+            boolean saturated) {
+        /** A match whose magnitude and light aren't known. */
+        public Match(double x, double y, double raDeg, double decDeg, double residualArcsec) {
+            this(x, y, raDeg, decDeg, residualArcsec, Double.NaN, Double.NaN, Double.NaN, false);
+        }
+
+        /** The magnitude of the star in the image, {@code -2.5 log10(flux)}, or NaN if its flux isn't known or positive. */
+        public double instrumentalMagnitude() {
+            return flux > 0 ? -2.5 * Math.log10(flux) : Double.NaN;
+        }
     }
 }

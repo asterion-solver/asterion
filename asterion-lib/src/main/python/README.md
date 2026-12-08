@@ -114,7 +114,10 @@ of view, and the focal length when `pixel_size` is given. It also gives:
   makes the WCS of astropy;
 - `pixel_to_sky(x, y)` and `sky_to_pixel(ra, dec)`, distortion included;
 - `objects`: the deep sky objects of the image, the most prominent first;
-- `matches`: the stars of the image which were matched with the catalog;
+- `matches`: the stars of the image which were matched with the catalog, with their magnitude in the catalog,
+  `catalog_mag`, and their light in the image: `flux`, the sum of their pixels, background subtracted, in the units
+  of the samples, and `instrumental_mag`, `-2.5 log10(flux)`. With linear pixels, `catalog_mag - instrumental_mag` is
+  about the same for the stars which aren't `saturated`: the zero point of the image;
 - `json`: the result as the JSON of `asterion --json`.
 
 Pixel positions are counted from 0: the center of the first pixel of the image is `(0, 0)`. The WCS follows the
@@ -131,7 +134,7 @@ conventions of FITS instead, where it's `(1, 1)`.
 | `Solver.close()` | releases the memory of the catalogs at once |
 | `Result` | `solved`, `ra`, `dec`, `scale`, `rotation`, `field_width`, `field_height`, `flipped`, `catalog`, `matched_stars`, `rms`, `log_odds`, `focal_length`, `pixel_size`, `stars`, `fwhm_pixels`, `fwhm_arcsec`, `read_ms`, `detect_ms`, `solve_ms`, `wcs`, `objects`, `matches`, `json`, `pixel_to_sky(x, y)`, `sky_to_pixel(ra, dec)` |
 | `DeepSkyObject` | `name`, `designation`, `type`, `common_name`, `aliases`, `messier`, `ra`, `dec`, `x`, `y`, `distance`, `major_arcmin`, `minor_arcmin`, `angle`, `magnitude` |
-| `Match` | `x`, `y`, `ra`, `dec`, `residual` |
+| `Match` | `x`, `y`, `ra`, `dec`, `residual`, `catalog_mag`, `flux`, `instrumental_mag`, `snr`, `saturated` |
 | `catalogs(directory=None)` | the catalogs which can be installed, then the other installed ones: a list of `Catalog` |
 | `install_catalog(name, directory=None, progress=None, cancellation=None)` | installs a catalog, reporting its `Progress` |
 | `default_catalog_directory()` | the directory of the catalogs by default |
