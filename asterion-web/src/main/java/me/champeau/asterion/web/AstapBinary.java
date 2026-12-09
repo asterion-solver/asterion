@@ -21,6 +21,9 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.BasicFileAttributeView;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.Locale;
 
 /**
@@ -116,6 +119,7 @@ final class AstapBinary {
     /**
      * Installs the ASTAP compatible executable: a link to the command line executable, or a copy
      * of it when links aren't possible, as on Windows or some file systems. An existing one is replaced.
+     * A copy is dated from now: SharpCap tells from the date of the file if ASTAP is recent enough.
      *
      * @return the state afterwards
      * @throws IOException if the directory can't be written, for example
@@ -138,6 +142,8 @@ final class AstapBinary {
         }
         if (!linked) {
             Files.copy(state.executable(), target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+            var now = FileTime.from(Instant.now());
+            Files.getFileAttributeView(target, BasicFileAttributeView.class).setTimes(now, now, now);
         }
         return new State(true, null, state.directory(), state.executable(), target, true, linked);
     }

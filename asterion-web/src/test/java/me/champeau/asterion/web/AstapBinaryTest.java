@@ -20,6 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -70,7 +72,9 @@ class AstapBinaryTest {
     @Test
     void copiesTheExecutableOnWindows() throws Exception {
         var web = Files.write(directory.resolve("asterion-web.exe"), new byte[]{1});
-        Files.write(directory.resolve("asterion.exe"), new byte[]{4, 5, 6});
+        var cli = Files.write(directory.resolve("asterion.exe"), new byte[]{4, 5, 6});
+        Files.setLastModifiedTime(cli, FileTime.from(Instant.parse("2020-01-01T00:00:00Z")));
+        var before = Instant.now().minusSeconds(1);
         var state = AstapBinary.detect(web, "asterion", true);
         assertTrue(state.available());
         assertEquals(directory.resolve("astap.exe"), state.target());
@@ -79,5 +83,8 @@ class AstapBinaryTest {
         assertFalse(installed.link());
         assertFalse(Files.isSymbolicLink(installed.target()));
         assertArrayEquals(new byte[]{4, 5, 6}, Files.readAllBytes(installed.target()));
+        // dated from the installation, not from the executable: SharpCap reads the date to tell the version
+        var modified = Files.getLastModifiedTime(installed.target()).toInstant();
+        assertFalse(modified.isBefore(before), modified::toString);
     }
 }
